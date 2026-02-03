@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Geometry Dash Mini</title>
+<style>
+  body {
+    margin: 0;
+    background: #111;
+    overflow: hidden;
+    touch-action: manipulation;
+  }
+  canvas {
+    display: block;
+    margin: auto;
+    background: #1c1c1c;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = 900;
+canvas.height = 400;
+
+let gravity = 0.8;
+let speed = 4;
+let gameSpeedIncrease = 0.0005;
+
+const player = {
+  x: 100,
+  y: 300,
+  size: 30,
+  velY: 0,
+  jumping: false
+};
+
+let groundY = 330;
+let obstacles = [];
+let frame = 0;
+
+function resetGame() {
+  speed = 4;
+  obstacles = [];
+  player.y = 300;
+  player.velY = 0;
+}
+
+function spawnObstacle() {
+  const type = Math.random() < 0.5 ? "spike" : "gap";
+  obstacles.push({
+    x: canvas.width,
+    type: type,
+    width: 40
+  });
+}
+
+function jump() {
+  if (!player.jumping) {
+    player.velY = -14;
+    player.jumping = true;
+  }
+}
+
+document.addEventListener("keydown", e => {
+  if (e.code === "Space") jump();
+});
+document.addEventListener("mousedown", jump);
+document.addEventListener("touchstart", jump);
+
+function update() {
+  frame++;
+  speed += gameSpeedIncrease;
+
+  // Player physics
+  player.velY += gravity;
+  player.y += player.velY;
+
+  if (player.y >= groundY - player.size) {
+    player.y = groundY - player.size;
+    player.velY = 0;
+    player.jumping = false;
+  }
+
+  // Spawn obstacles
+  if (frame % 120 === 0) spawnObstacle();
+
+  // Move obstacles
+  obstacles.forEach(o => o.x -= speed);
+  obstacles = obstacles.filter(o => o.x + o.width > 0);
+
+  // Collision detection
+  obstacles.forEach(o => {
+    if (o.type === "spike") {
+      if (
+        player.x < o.x + o.width &&
+        player.x + player.size > o.x &&
+        player.y + player.size > groundY - 30
+      ) resetGame();
+    } else {
+      if (
+        player.x + player.size > o.x &&
+        player.x < o.x + o.width &&
+        player.y + player.size >= groundY
+      ) resetGame();
+    }
+  });
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Ground
+  ctx.fillStyle = "#333";
+  ctx.fillRect(0, groundY, canvas.width, 70);
+
+  // Player
+  ctx.fillStyle = "#00ffff";
+  ctx.fillRect(player.x, player.y, player.size, player.size);
+
+  // Obstacles
+  obstacles.forEach(o => {
+    if (o.type === "spike") {
+      ctx.fillStyle = "#ff5555";
+      ctx.beginPath();
+      ctx.moveTo(o.x, groundY);
+      ctx.lineTo(o.x + o.width / 2, groundY - 30);
+      ctx.lineTo(o.x + o.width, groundY);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = "#111";
+      ctx.fillRect(o.x, groundY, o.width, 70);
+    }
+  });
+
+  // UI
+  ctx.fillStyle = "#fff";
+  ctx.font = "16px Arial";
+  ctx.fillText("Speed: " + speed.toFixed(1), 10, 20);
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
